@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}
+
+{% block title %}
+    Hello world 
+{% endblock %}
+
+{% block content %}
+     <div class="mt-6 px-6 py-12 bg-gray-100 rounded-xl">
+          <h2 class="mb-12 text-2xl text-center">newest items </h2>
+          <div class="grid grid-cols-3 gap-3">
+               {% for item in items %}
+                    <div>
+                         <a href="{% url 'item:detail' item.id %}">
+                              <div>
+                                   {% if item.image %}  <!-- Add image existence check -->
+                                       <img src="{{ item.image.url }}" class="rounded-t-xl">
+                                   {% else %}
+                                       <!-- Add a placeholder image or alternative content -->
+                                       <div class="rounded-t-xl bg-gray-200 h-48 flex items-center justify-center text-gray-500">
+                                           No image available
+                                       </div>
+                                   {% endif %}
+                              </div>
+                              <div class="p-6 bg-white rounded-b-xl">
+                                   <h2 class="text-2xl ">{{ item.name }}</h2>
+                                   <p class="text-gray-500">price : {{ item.price }}</p>
+                              </div>
+                         </a>
+                    </div>
+               {% endfor %}
+          </div>
+     </div>
+     <!-- Categories section remains the same -->
+{% endblock %}

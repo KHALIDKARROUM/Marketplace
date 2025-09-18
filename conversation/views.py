@@ -4,7 +4,7 @@ from django.contrib import messages
 
 from item.models import Item
 from .forms import ConversationMessageForm
-from .models import Conversation  # Fixed capitalization
+from .models import Conversation  
 
 @login_required
 def new_conversation(request, item_pk):

@@ -5,6 +5,34 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def upgrade_legacy_conversation_schema(apps, schema_editor):
+    """Handle the original database, which was created ahead of its migration.
+
+    Older local databases already used ``created_at`` and an accidentally
+    capitalised ``Item_id`` column, while their migration ledger still listed
+    0001. Rename only the columns that need repair before recording 0002.
+    """
+    def columns(table_name):
+        with schema_editor.connection.cursor() as cursor:
+            return {column.name for column in schema_editor.connection.introspection.get_table_description(cursor, table_name)}
+
+    def rename_column(table_name, old_name, new_name):
+        schema_editor.execute(
+            f"ALTER TABLE {schema_editor.quote_name(table_name)} "
+            f"RENAME COLUMN {schema_editor.quote_name(old_name)} TO {schema_editor.quote_name(new_name)}"
+        )
+
+    conversation_columns = columns("conversation_conversation")
+    if "create_at" in conversation_columns:
+        rename_column("conversation_conversation", "create_at", "created_at")
+    if "Item_id" in conversation_columns:
+        rename_column("conversation_conversation", "Item_id", "item_id")
+
+    message_columns = columns("conversation_conversationmessage")
+    if "create_at" in message_columns:
+        rename_column("conversation_conversationmessage", "create_at", "created_at")
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -14,29 +42,27 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RenameField(
-            model_name='conversation',
-            old_name='create_at',
-            new_name='created_at',
-        ),
-        migrations.RenameField(
-            model_name='conversationmessage',
-            old_name='create_at',
-            new_name='created_at',
-        ),
-        migrations.AlterField(
-            model_name='conversation',
-            name='item',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='Conversation', to='item.item'),
-        ),
-        migrations.AlterField(
-            model_name='conversation',
-            name='members',
-            field=models.ManyToManyField(related_name='Conversation', to=settings.AUTH_USER_MODEL),
-        ),
-        migrations.AlterField(
-            model_name='conversationmessage',
-            name='conversation',
-            field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='message', to='conversation.conversation'),
+        migrations.SeparateDatabaseAndState(
+            database_operations=[migrations.RunPython(upgrade_legacy_conversation_schema, migrations.RunPython.noop)],
+            state_operations=[
+                migrations.RenameField(
+                    model_name='conversation', old_name='create_at', new_name='created_at',
+                ),
+                migrations.RenameField(
+                    model_name='conversationmessage', old_name='create_at', new_name='created_at',
+                ),
+                migrations.AlterField(
+                    model_name='conversation', name='item',
+                    field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='Conversation', to='item.item'),
+                ),
+                migrations.AlterField(
+                    model_name='conversation', name='members',
+                    field=models.ManyToManyField(related_name='Conversation', to=settings.AUTH_USER_MODEL),
+                ),
+                migrations.AlterField(
+                    model_name='conversationmessage', name='conversation',
+                    field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='message', to='conversation.conversation'),
+                ),
+            ],
         ),
     ]

@@ -1,24 +1,3 @@
 {% extends 'core/base.html' %}
-
-{% block title %} Conversation {% endblock %}
-
-{% block content %}
-<h1 class="mb-6 text-3xl "> Conversation </h1>
-<div class="space-y-6">
-     {% for message in conversation.messages.all %}
-          <div class="p-6 flex {% if message.create_by == request.user %}bg-blue-100{% else %}bg-gray-100{% endif %} rounded-xl">
-               <div>
-                    <p class="mb-4"><strong>{{ message.create_by.username }}</strong> @ {{ message.created_at}}</p>
-                    <p>{{ message.content }}</p>
-               </div>
-
-          </div>
-     {% endfor %}
-</div>
-
-<for method="POST" action="." class="mt-6">
-     {% csrf_token %}
-          <button class="py-4 px-8 text-lg bg-teal-500 hover:bg-teal-700 rounded-xl text-white ">Send</button>
-     {{ form.as_p }}
-</form>
-{% endblock %}
+{% block title %}Messages about {{ conversation.item.name }}{% endblock %}
+{% block content %}<div class="section-head"><div><p class="eyebrow">Conversation</p><h1>{{ conversation.item.name }}</h1><p><a class="button-text" href="{% url 'item:detail' conversation.item.id %}">View listing →</a></p></div></div><section>{% for message in conversation.message.all %}<div class="message {% if message.create_by == request.user %}mine{% endif %}"><small>{{ message.create_by.username }} · {{ message.created_at|date:"M j, H:i" }}</small>{{ message.content|linebreaksbr }}</div>{% empty %}<div class="empty">Start the conversation.</div>{% endfor %}</section><section class="form-shell section"><h2>Write a message</h2><form method="post" novalidate>{% csrf_token %}{{ form.content }}{{ form.content.errors }}<div class="action-row"><button type="submit">Send message</button></div></form></section>{% endblock %}

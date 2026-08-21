@@ -1,70 +1,55 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib import messages
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
 
 from item.models import Item
 from .forms import ConversationMessageForm
-from .models import Conversation  
+from .models import Conversation
+
 
 @login_required
 def new_conversation(request, item_pk):
-    item = get_object_or_404(Item, pk=item_pk)
+    item = get_object_or_404(Item.objects.select_related("create_by"), pk=item_pk, is_sold=False)
+    if item.create_by_id == request.user.id:
+        return redirect("dashboard:index")
 
-    if item.create_by == request.user:
-        return redirect('dashboard:index')
+    conversation = Conversation.objects.filter(item=item, members=request.user).first()
+    if conversation:
+        return redirect("conversation:detail", pk=conversation.pk)
 
-    # Fixed model reference and filter parameters
-    conversations = Conversation.objects.filter(item=item).filter(members=request.user)
+    form = ConversationMessageForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            # Repeat the lookup so ordinary repeated submissions reuse one thread.
+            conversation = Conversation.objects.filter(item=item, members=request.user).first()
+            if conversation is None:
+                conversation = Conversation.objects.create(item=item)
+                conversation.members.add(request.user, item.create_by)
+            message = form.save(commit=False)
+            message.conversation = conversation
+            message.create_by = request.user
+            message.save()
+        return redirect("conversation:detail", pk=conversation.pk)
+    return render(request, "conversation/new.html", {"form": form, "item": item})
 
-    if conversations.exists():
-        return redirect('conversation:detail', pk=conversations.first().id)  # Fixed variable name
-
-    if request.method == 'POST':
-        form = ConversationMessageForm(request.POST)
-        if form.is_valid():
-            conversation = Conversation.objects.create(item=item)
-            conversation.members.add(request.user)
-            conversation.members.add(item.create_by)
-            conversation.save()
-
-            conversation_message = form.save(commit=False)
-            conversation_message.conversation = conversation
-            conversation_message.create_by = request.user
-            conversation_message.save()
-
-            return redirect('item:detail', pk=item_pk)
-    else:
-        form = ConversationMessageForm()
-
-    return render(request, 'conversation/new.html', {'form': form})
 
 @login_required
 def inbox(request):
-    # Fixed filter to use User instance instead of ID list
-    conversations = Conversation.objects.filter(members=request.user)
-    return render(request, 'conversation/inbox.html', {
-        'conversations': conversations,
-    })
+    conversations = Conversation.objects.filter(members=request.user).select_related("item", "item__create_by").prefetch_related("members")
+    return render(request, "conversation/inbox.html", {"conversations": conversations})
+
 
 @login_required
 def detail(request, pk):
-    # Fixed filter syntax and variable name
-    conversation = Conversation.objects.filter(members=request.user).get(pk=pk)
-
-    if request.method == 'POST':
-        # Properly instantiate form with POST data
-        form = ConversationMessageForm(request.POST)
-        if form.is_valid():
-            conversation_message = form.save(commit=False)
-            conversation_message.conversation = conversation
-            conversation_message.create_by = request.user
-            conversation_message.save()
-            return redirect('conversation:detail', pk=pk)
-    else:
-        # Proper empty form initialization
-        form = ConversationMessageForm()
-
-    return render(request, 'conversation/detail.html', {
-        'conversation': conversation,
-        'form': form,
-    })
+    conversation = get_object_or_404(
+        Conversation.objects.filter(members=request.user).select_related("item", "item__create_by").prefetch_related("message__create_by"),
+        pk=pk,
+    )
+    form = ConversationMessageForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        message = form.save(commit=False)
+        message.conversation = conversation
+        message.create_by = request.user
+        message.save()
+        return redirect("conversation:detail", pk=conversation.pk)
+    return render(request, "conversation/detail.html", {"conversation": conversation, "form": form})

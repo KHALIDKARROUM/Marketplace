@@ -1,34 +1,11 @@
 {% extends "core/base.html" %}
-
-{% block title %}
-    Hello world 
-{% endblock %}
-
+{% load static %}
+{% block title %}A marketplace with a softer footprint{% endblock %}
 {% block content %}
-     <div class="mt-6 px-6 py-12 bg-gray-800 rounded-xl">
-          <h2 class="mb-12 text-2xl text-center text-white">newest items </h2>
-          <div class="grid grid-cols-3 gap-3">
-               {% for item in items %}
-                    <div>
-                         <a href="{% url 'item:detail' item.id %}">
-                              <div>
-                                   {% if item.image %}  <!-- Add image existence check -->
-                                       <img src="{{ item.image.url }}" class="rounded-t-xl">
-                                   {% else %}
-                                       <!-- Add a placeholder image or alternative content -->
-                                       <div class="rounded-t-xl bg-gray-700 h-48 flex items-center justify-center text-gray-300">
-                                           No image available
-                                       </div>
-                                   {% endif %}
-                              </div>
-                              <div class="p-6 bg-gray-900 rounded-b-xl">
-                                   <h2 class="text-2xl text-white">{{ item.name }}</h2>
-                                   <p class="text-gray-300">price : {{ item.price }}</p>
-                              </div>
-                         </a>
-                    </div>
-               {% endfor %}
-          </div>
-     </div>
-     <!-- Categories section remains the same -->
+<section class="hero">
+  <img class="hero-image" src="{% static 'core/images/puddle-hero.png' %}" alt="A vintage camera, ceramic vase, bag and plant on a pedestal">
+  <div class="hero-copy"><p class="eyebrow">Second-hand, first choice</p><h1>Good things find their next chapter.</h1><p class="lead">Discover considered pieces from people nearby, or give your own favourites a fresh start.</p><div class="hero-actions"><a class="button" href="{% url 'item:items' %}">Explore the market</a><a class="button button-light" href="{% url 'item:new' %}">List an item</a></div></div>
+</section>
+<section class="section"><div class="section-head"><div><p class="eyebrow">Browse your way</p><h2>Find a little something</h2></div><a class="button-text" href="{% url 'item:items' %}">View everything →</a></div><div class="category-row">{% for category in categories %}<a class="pill" href="{% url 'item:items' %}?category={{ category.id }}">{{ category.name }}</a>{% empty %}<span class="pill">New arrivals soon</span>{% endfor %}</div></section>
+<section class="section"><div class="section-head"><div><p class="eyebrow">Just added</p><h2>Freshly listed finds</h2></div></div><div class="listing-grid">{% for item in items %}<a class="listing-card" href="{% url 'item:detail' item.id %}">{% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">{% else %}<div class="listing-image">A good find awaits</div>{% endif %}<div class="listing-copy"><h3 class="listing-title">{{ item.name }}</h3><div class="listing-meta"><span>{{ item.category.name }}</span><span class="price">${{ item.price }}</span></div></div></a>{% empty %}<div class="empty"><h3>No listings yet</h3><p>Be the first to give something a new home.</p><a class="button" href="{% url 'item:new' %}">Create a listing</a></div>{% endfor %}</div></section>
 {% endblock %}

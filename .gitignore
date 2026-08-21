@@ -1,0 +1,17 @@
+# Python artifacts and local environments
+__pycache__/
+*.py[cod]
+env/
+.venv/
+
+# Local configuration, database, and uploaded files
+.env
+db.sqlite3
+media/*
+!media/catalog_images/
+!media/catalog_images/*.png
+staticfiles/
+
+# Tooling
+.pytest_cache/
+.mypy_cache/

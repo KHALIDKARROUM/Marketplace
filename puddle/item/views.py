@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import render ,get_object_or_404,redirect
+from django.views.decorators.http import require_POST
 
 from .forms import NewItemForm,EditItemForm
 
@@ -73,6 +74,7 @@ def new(request):
 
 
 @login_required
+@require_POST
 def delete(request,pk):
      item =get_object_or_404(Item,pk=pk,create_by=request.user)
 

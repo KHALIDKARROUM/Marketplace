@@ -1,20 +1,10 @@
-from django.contrib.auth.decorators import login_required  
-from django.shortcuts import render,get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
 
-# Create your views here.
-from item.models import Item 
+from item.models import Item
 
 
 @login_required
 def index(request):
-     items =Item.objects.filter(create_by=request.user)
-
-     return render(request,'dashboard/index.html',{
-          'items':items,
-     })
-
-@login_required
-def delete(request,pk):
-     item =get_object_or_404(Item,pk=pk,create_by=request.user)
-
-     item.delete()
+    items = Item.objects.filter(create_by=request.user).select_related("category")
+    return render(request, "dashboard/index.html", {"items": items})

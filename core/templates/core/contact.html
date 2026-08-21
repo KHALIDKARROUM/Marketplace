@@ -1,9 +1,3 @@
 {% extends "core/base.html" %}
-
-{% block title %}
-    contact
-{% endblock %}
-
-{% block content %}
-    <h1>the contact page</h1>
-{% endblock %}
+{% block title %}Help &amp; contact{% endblock %}
+{% block content %}<section class="form-shell"><p class="eyebrow">Need a hand?</p><h1>Good questions welcome.</h1><p class="lead">For account, listing, or marketplace questions, contact the Puddle team at <a class="button-text" href="mailto:hello@puddle.example">hello@puddle.example</a>.</p><a class="button" href="{% url 'item:items' %}">Browse listings</a></section>{% endblock %}

@@ -49,7 +49,7 @@ def inbox(request):
 @login_required
 def detail(request, pk):
     # Fixed filter syntax and variable name
-    conversation = Conversation.objects.filter(members=request.user).get(pk=pk)
+    conversation = get_object_or_404(Conversation.objects.filter(members=request.user), pk=pk)
 
     if request.method == 'POST':
         # Properly instantiate form with POST data

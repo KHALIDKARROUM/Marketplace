@@ -1,6 +1,9 @@
 from decimal import Decimal
+from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -43,3 +46,16 @@ class ListingTests(TestCase):
         })
         self.assertFalse(form.is_valid())
         self.assertIn("price", form.errors)
+
+
+class SeedDemoTests(TestCase):
+    def test_adds_listings_once_with_existing_images(self):
+        call_command("seed_demo", verbosity=0)
+        call_command("seed_demo", verbosity=0)
+        self.assertEqual(Item.objects.count(), 6)
+        for item in Item.objects.all():
+            self.assertTrue((Path(settings.MEDIA_ROOT) / item.image.name).is_file(), item.image.name)
+
+    def test_demo_seller_cannot_sign_in(self):
+        call_command("seed_demo", verbosity=0)
+        self.assertFalse(User.objects.get(username="demo_seller").has_usable_password())

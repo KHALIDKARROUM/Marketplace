@@ -78,6 +78,7 @@ Install and run:
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 python manage.py migrate
+python manage.py seed_demo  # optional: sample listings
 python manage.py runserver
 ```
 
@@ -111,7 +112,8 @@ When `DJANGO_DEBUG=false`, the app enables secure session and CSRF cookies, HSTS
 
 ## Data and media
 
-- The local development database is `db.sqlite3`.
+- The local development database is `db.sqlite3`. It is created by `migrate` and ignored by Git.
+- `python manage.py seed_demo` adds six sample listings when the marketplace is empty. The launcher runs it for you.
 - User-uploaded files are served from `media/` only while `DEBUG=true`.
 - Production deployments must serve `MEDIA_URL` files through their web server or object storage; Django should not serve user uploads directly in production.
 - The bundled product photos live in `media/catalog_images/`. Other files under `media/` remain ignored by Git so personal uploads are not committed accidentally.
